@@ -72,6 +72,34 @@ describe('Scroll Area', () => {
 		await waitFor(() => expect(elements.scrollbarY).not.toBeVisible());
 	});
 
+	it('Restores drag styles when a pointer is cancelled', async () => {
+		const { elements, getByTestId } = setup({ type: 'always' });
+		const scrollbar = elements.scrollbarY;
+		const viewport = getByTestId('viewport');
+		const oldUserSelect = document.body.style.webkitUserSelect;
+		const previousScrollBehavior = viewport.style.scrollBehavior;
+
+		// JSDOM cannot capture pointers; the native browser releases capture on cancel.
+		scrollbar.setPointerCapture = () => undefined;
+		scrollbar.hasPointerCapture = () => false;
+		document.body.style.webkitUserSelect = 'text';
+
+		try {
+			await fireEvent(scrollbar, new MouseEvent('pointercancel', { bubbles: true }));
+			expect(document.body.style.webkitUserSelect).toBe('text');
+
+			await fireEvent(scrollbar, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+			expect(document.body.style.webkitUserSelect).toBe('none');
+			expect(viewport.style.scrollBehavior).toBe('auto');
+
+			await fireEvent(scrollbar, new MouseEvent('pointercancel', { bubbles: true }));
+			expect(document.body.style.webkitUserSelect).toBe('text');
+			expect(viewport.style.scrollBehavior).toBe(previousScrollBehavior);
+		} finally {
+			document.body.style.webkitUserSelect = oldUserSelect;
+		}
+	});
+
 	// I hate vitest/testing library sometimes.
 	it.skip('Displays the scrollbars on hover', async () => {
 		const { elements } = setup({
