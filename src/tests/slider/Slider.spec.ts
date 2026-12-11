@@ -1,5 +1,5 @@
 import { testKbd as kbd } from '../utils.js';
-import { act, render } from '@testing-library/svelte';
+import { act, fireEvent, render } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import RangeSlider from './RangeSlider.svelte';
@@ -57,6 +57,41 @@ function expectPercentages({
 }
 
 describe('Slider (Default)', () => {
+	test('Ends a drag on pointercancel', async () => {
+		const onValueCommitted = vi.fn();
+		const { getByTestId } = render(Slider, { onValueCommitted });
+		const slider = getByTestId('slider');
+		const thumb = getByTestId('thumb');
+		vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({
+			left: 0,
+			right: 100,
+			top: 0,
+			bottom: 20,
+		} as DOMRect);
+		const pointerEvent = (type: string, clientX: number, pointerId = 1) =>
+			fireEvent(
+				slider,
+				Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerId })
+			);
+
+		await pointerEvent('pointerdown', 30);
+		await pointerEvent('pointercancel', 30, 2);
+		await pointerEvent('pointermove', 60);
+		expect(thumb).toHaveAttribute('aria-valuenow', '60');
+
+		await pointerEvent('pointercancel', 60);
+		await pointerEvent('pointermove', 80);
+		await pointerEvent('pointerup', 80);
+		expect(thumb).toHaveAttribute('aria-valuenow', '60');
+		expect(onValueCommitted).toHaveBeenCalledTimes(1);
+		expect(onValueCommitted).toHaveBeenLastCalledWith([60]);
+
+		await pointerEvent('pointerdown', 40);
+		await pointerEvent('pointerup', 40);
+		expect(onValueCommitted).toHaveBeenCalledTimes(2);
+		expect(onValueCommitted).toHaveBeenLastCalledWith([40]);
+	});
+
 	test('No accessibility violations', async () => {
 		const { container } = render(Slider);
 
