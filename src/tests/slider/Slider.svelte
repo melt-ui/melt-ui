@@ -6,6 +6,7 @@
 	export let min = 0;
 	export let step = 1;
 	export let onValueChange: CreateSliderProps['onValueChange'] = undefined;
+	export let onValueCommitted: CreateSliderProps['onValueCommitted'] = undefined;
 	export let resetMin: number | undefined = undefined;
 	export let resetMax: number | undefined = undefined;
 	export let resetStep: number | undefined = undefined;
@@ -19,6 +20,7 @@
 		min,
 		step,
 		onValueChange,
+		onValueCommitted,
 	});
 
 	$: if (resetMin) {

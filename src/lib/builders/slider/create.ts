@@ -52,6 +52,7 @@ export const createSlider = (props?: CreateSliderProps) => {
 	const value = overridable(valueWritable, withDefaults?.onValueChange);
 
 	const isActive = withGet(writable(false));
+	let activePointerId: number | null = null;
 	const currentThumbIndex = withGet(writable<number>(0));
 	const activeThumb = withGet(writable<{ thumb: HTMLElement; index: number } | null>(null));
 
@@ -470,7 +471,7 @@ export const createSlider = (props?: CreateSliderProps) => {
 			};
 
 			const pointerMove = (e: PointerEvent) => {
-				if (!isActive.get()) return;
+				if (e.pointerId !== activePointerId) return;
 				e.preventDefault();
 				e.stopPropagation();
 
@@ -502,7 +503,7 @@ export const createSlider = (props?: CreateSliderProps) => {
 			};
 
 			const pointerDown = (e: PointerEvent) => {
-				if (e.button !== 0) return;
+				if (e.button !== 0 || activePointerId !== null) return;
 
 				const sliderEl = getElementByMeltId($root['data-melt-id'], rootElement.get());
 				const closestThumb = getClosestThumb(e);
@@ -514,6 +515,7 @@ export const createSlider = (props?: CreateSliderProps) => {
 				}
 				e.preventDefault();
 
+				activePointerId = e.pointerId;
 				activeThumb.set(closestThumb);
 				closestThumb.thumb.focus();
 				isActive.set(true);
@@ -521,7 +523,10 @@ export const createSlider = (props?: CreateSliderProps) => {
 				pointerMove(e);
 			};
 
-			const pointerUp = () => {
+			const pointerUp = (e: PointerEvent) => {
+				if (e.pointerId !== activePointerId) return;
+
+				activePointerId = null;
 				if (withDefaults?.onValueCommitted && isActive.get()) {
 					withDefaults.onValueCommitted(value.get());
 				}
@@ -534,6 +539,7 @@ export const createSlider = (props?: CreateSliderProps) => {
 			const unsub = executeCallbacks(
 				addEventListener($rootElement, 'pointerdown', pointerDown),
 				addEventListener($rootElement, 'pointerup', pointerUp),
+				addEventListener($rootElement, 'pointercancel', pointerUp),
 				addEventListener($rootElement, 'pointerleave', pointerUp),
 				addEventListener($rootElement, 'pointermove', pointerMove)
 			);
