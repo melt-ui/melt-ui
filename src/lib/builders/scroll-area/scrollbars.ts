@@ -71,6 +71,8 @@ export function createBaseScrollbarAction(state: ScrollAreaState) {
 	}
 
 	function handlePointerUp(e: PointerEvent) {
+		if (!scrollbarState.domRect.get()) return;
+
 		const target = e.target;
 		if (!isHTMLElement(target)) return;
 		if (target.hasPointerCapture(e.pointerId)) {
@@ -105,6 +107,7 @@ export function createBaseScrollbarAction(state: ScrollAreaState) {
 			addMeltEventListener(node, 'pointerdown', handlePointerDown),
 			addMeltEventListener(node, 'pointermove', handlePointerMove),
 			addMeltEventListener(node, 'pointerup', handlePointerUp),
+			addMeltEventListener(node, 'pointercancel', handlePointerUp),
 			addEventListener(document, 'wheel', handleWheel, { passive: false })
 		);
 
