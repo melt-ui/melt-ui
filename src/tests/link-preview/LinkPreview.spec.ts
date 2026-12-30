@@ -1,4 +1,6 @@
-import { render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { get, writable } from 'svelte/store';
+import { vi } from 'vitest';
 import { axe } from 'jest-axe';
 import LinkPreviewTest from './LinkPreviewTest.svelte';
 import { userEvent } from '@testing-library/user-event';
@@ -73,6 +75,33 @@ describe('LinkPreview (Default)', () => {
 		await user.hover(start);
 		await waitFor(() => expect(content).not.toBeVisible());
 	});
+
+	test.each([false, true])(
+		'Ignores pending text selection after reopening (initially open: %s)',
+		async (initiallyOpen) => {
+			const open = writable(initiallyOpen);
+			const { trigger } = setup({ open, closeDelay: 0 });
+			open.set(true);
+			const selection = document.getSelection();
+			vi.useFakeTimers();
+			try {
+				selection?.selectAllChildren(trigger);
+				await fireEvent.pointerUp(trigger);
+				open.set(false);
+				open.set(true);
+				await vi.advanceTimersByTimeAsync(1);
+				expect(selection?.isCollapsed).toBe(false);
+				selection?.removeAllRanges();
+
+				await fireEvent.pointerLeave(trigger);
+				await vi.advanceTimersByTimeAsync(1);
+				expect(get(open)).toBe(false);
+			} finally {
+				selection?.removeAllRanges();
+				vi.useRealTimers();
+			}
+		}
+	);
 
 	test.skip('Closes on outside click by default', async () => {
 		const { getByTestId, trigger, user } = setup();
