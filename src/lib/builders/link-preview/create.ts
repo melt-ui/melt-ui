@@ -15,7 +15,6 @@ import {
 	isTouch,
 	noop,
 	overridable,
-	sleep,
 	styleToString,
 	toWritableStores,
 	portalAttr,
@@ -272,26 +271,29 @@ export function createLinkPreview(props: CreateLinkPreviewProps = {}) {
 			return;
 		}
 
+		let selectionTimeout: number | undefined;
 		const handlePointerUp = () => {
 			containSelection.set(false);
 			isPointerDownOnContent.set(false);
 
-			sleep(1).then(() => {
-				const isSelection = document.getSelection()?.toString() !== '';
-				if (isSelection) {
+			window.clearTimeout(selectionTimeout);
+			selectionTimeout = window.setTimeout(() => {
+				if (document.getSelection()?.toString()) {
 					hasSelection.set(true);
 				}
-			});
+			}, 1);
 		};
 
 		document.addEventListener('pointerup', handlePointerUp);
 
 		const contentElement = document.getElementById(ids.content.get());
-		if (!contentElement) return;
-		const tabbables = getTabbableNodes(contentElement);
-		tabbables.forEach((tabbable) => tabbable.setAttribute('tabindex', '-1'));
+		if (contentElement) {
+			const tabbables = getTabbableNodes(contentElement);
+			tabbables.forEach((tabbable) => tabbable.setAttribute('tabindex', '-1'));
+		}
 
 		return () => {
+			window.clearTimeout(selectionTimeout);
 			document.removeEventListener('pointerup', handlePointerUp);
 			hasSelection.set(false);
 			isPointerDownOnContent.set(false);
