@@ -17,6 +17,7 @@ import {
 	isBrowser,
 	isElement,
 	isHTMLElement,
+	isTouch,
 	kbd,
 	noop,
 	omit,
@@ -341,6 +342,8 @@ export function createMenubar(props?: CreateMenubarProps) {
 						}
 					}),
 					addMeltEventListener(node, 'pointerenter', (e) => {
+						if (isTouch(e)) return;
+
 						const triggerEl = e.currentTarget;
 						if (!isHTMLElement(triggerEl)) return;
 
